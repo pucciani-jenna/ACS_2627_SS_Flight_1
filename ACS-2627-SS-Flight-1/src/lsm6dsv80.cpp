@@ -137,5 +137,5 @@ void useIMU(LoggedTelemetrySample& sample) {
   read_imu(&dev_ctx2, "IMU2", sample.imus[1]);
   read_imu(&dev_ctx3, "IMU3", sample.imus[2]);
   Serial.println();
-  delay(200);
+  delay(2);
 }

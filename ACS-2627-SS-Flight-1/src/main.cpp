@@ -77,7 +77,7 @@ void loop()
     {
         Serial.println("Could not queue SD sample");
     }
-    delay(100);
+    delay(10);
 
     if (Serial && !statusPrinted)
     {
