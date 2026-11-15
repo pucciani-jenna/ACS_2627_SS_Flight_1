@@ -57,7 +57,7 @@ void setup()
 
 void loop()
 {
-    // rtttl::play();
+    rtttl::play();
     toggleLEDs();
     useIMU();
     useAltimeter();
