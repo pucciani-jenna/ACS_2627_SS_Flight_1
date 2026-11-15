@@ -30,14 +30,14 @@ struct ImuReading {
     VectorReading lowG;
     VectorReading highG;
     VectorReading gyro;
-    float temperature = 0; 
+    float temperatureC = 0;
     bool temperatureFresh = false;
 };
 
 struct LoggedTelemetrySample {
     PressureReading barometers[3];  // A1, A2, A3
     ImuReading imus[3];              // I1, I2, I3
-    uint64_t elapsedUs = 0; 
+    uint64_t elapsedUs = 0;
 };
 
 struct DataLoggerDiagnostics {

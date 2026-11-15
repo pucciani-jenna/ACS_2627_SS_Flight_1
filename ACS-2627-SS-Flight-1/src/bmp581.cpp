@@ -59,7 +59,7 @@ static float calculateAltitudeMeters(float pressurePa) {
 }
 
 bool init_bmp(struct bmp5_dev *dev, struct bmp5_osr_odr_press_config *osr_cfg,
-                     SpiDeviceHandle *handle, SPIClass *bus, uint8_t cs_pin, const char *label) {
+              SpiDeviceHandle *handle, SPIClass *bus, uint8_t cs_pin, const char *label) {
   pinMode(cs_pin, OUTPUT);
   digitalWrite(cs_pin, HIGH);
 
@@ -88,7 +88,7 @@ bool init_bmp(struct bmp5_dev *dev, struct bmp5_osr_odr_press_config *osr_cfg,
   Serial.printf("[%s] Chip ID: 0x%02X\n", label, dev->chip_id);
 
   if (rslt != BMP5_OK || dev->chip_id != BMP581_CHIP_ID) {
-    Serial.printf("[%s] Init failed! Expected Chip ID 0x%02X, got 0x%02X\n", 
+    Serial.printf("[%s] Init failed! Expected Chip ID 0x%02X, got 0x%02X\n",
                   label, BMP581_CHIP_ID, dev->chip_id);
     return false;
   }
@@ -107,27 +107,33 @@ bool init_bmp(struct bmp5_dev *dev, struct bmp5_osr_odr_press_config *osr_cfg,
   return (rslt == BMP5_OK);
 }
 
+/*
+Bat: 11/15/2026 - Read bmp works like this:
+Sensor is read -> the read is stopped if it fails -> successful reading is saved -> output to terminal
+*/
+
 void read_bmp(
-  struct bmp5_dev *dev, 
-  struct bmp5_osr_odr_press_config *osr_cfg, 
-  const char *label, 
-  const char *sensorId) {
+    struct bmp5_dev *dev,
+    struct bmp5_osr_odr_press_config *osr_cfg,
+    const char *label,
+    PressureReading& reading) {
   struct bmp5_sensor_data data = {0};
 
-  if (bmp5_get_sensor_data(&data, osr_cfg, dev ) == BMP5_OK) {
-    // Bat: 11/13/2026 - This checks whether the data logger is initialized and attempts to log pressure data.
-    if (DataLoggerIsInitialized() && !DataLoggerLogPressure(millis(), sensorId, data.pressure, data.temperature)) {
-      Serial.printf("[%s] Could not queue SD log row\n", label);
-    }
-
-    float altM = calculateAltitudeMeters(data.pressure);
-    float altFt = altM * 3.28084f;
-
-    Serial.printf("[%s] P: %7.2f hPa | T: %5.2f C | Alt: %6.2f m (%5.1f ft)\n",
-                  label, data.pressure / 100.0f, data.temperature, altM, altFt);
-  } else {
+  reading.fresh = bmp5_get_sensor_data(&data, osr_cfg, dev) == BMP5_OK;
+  if (!reading.fresh) {
     Serial.printf("[%s] Read error!\n", label);
+    return;
   }
+
+  const float altM = calculateAltitudeMeters(data.pressure);
+  const float altFt = altM * 3.28084f;
+
+  reading.pressurePa = data.pressure;
+  reading.temperatureC = data.temperature;
+  reading.altitudeFt = altFt;
+
+  Serial.printf("[%s] P: %7.2f hPa | T: %5.2f C | Alt: %6.2f m (%5.1f ft)\n",
+                label, data.pressure / 100.0f, data.temperature, altM, altFt);
 }
 
 void setupAltimeter() {
@@ -144,10 +150,12 @@ void setupAltimeter() {
   Serial.println("BMP581 setup finished.\n");
 }
 
-// Bat: 11/13/2026 - Each of the 3 BMP581 sensors has a numbered ID (A1, A2, A3) for logging purposes. 
-void useAltimeter() {
-  read_bmp(&dev_ctx1, &osr_cfg1, "BMP 1", "A1");
-  read_bmp(&dev_ctx2, &osr_cfg2, "BMP 2", "A2");
-  read_bmp(&dev_ctx3, &osr_cfg3, "BMP 3", "A3");
+/* Bat: 11/15/2026 - Each of the 3 BMP581 sensors has a numbered ID as BMP {1,2,3} for logging purposes
+      bmp barometer readings are utilized and are accessed at 0,1,2
+*/
+void useAltimeter(LoggedTelemetrySample& sample) {
+  read_bmp(&dev_ctx1, &osr_cfg1, "BMP 1", sample.barometers[0]);
+  read_bmp(&dev_ctx2, &osr_cfg2, "BMP 2", sample.barometers[1]);
+  read_bmp(&dev_ctx3, &osr_cfg3, "BMP 3", sample.barometers[2]);
   Serial.println("------------------------------------------------------------------");
 }

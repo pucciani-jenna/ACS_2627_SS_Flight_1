@@ -59,8 +59,24 @@ void loop()
 {
     rtttl::play();
     toggleLEDs();
-    useIMU();
-    useAltimeter();
+
+    static uint32_t previousUs = 0;
+    static uint64_t elapsedUs = 0;
+
+    const uint32_t nowUs = micros();
+    elapsedUs += static_cast<uint32_t>(nowUs - previousUs);
+    previousUs = nowUs;
+
+    LoggedTelemetrySample sample{};
+    sample.elapsedUs = elapsedUs;
+
+    useIMU(sample);
+    useAltimeter(sample);
+
+    if (loggerReady && !DataLoggerLogTelemetry(sample))
+    {
+        Serial.println("Could not queue SD sample");
+    }
     delay(100);
 
     if (Serial && !statusPrinted)

@@ -19,7 +19,22 @@ char buffer[settings::build::kDataLoggerBufferSize];
 DataLoggerDiagnostics diagnostics;
 
 constexpr char kHeader[] =
-    "t_ms,sensor,channel,x,y,z,pressure_pa,temperature_c\n";
+    "elapsed_ms,"
+    "i1_low_g_ax_mps2,i1_low_g_ay_mps2,i1_low_g_az_mps2,"
+    "i1_high_g_ax_mps2,i1_high_g_ay_mps2,i1_high_g_az_mps2,"
+    "i1_gyro_x_radps,i1_gyro_y_radps,i1_gyro_z_radps,"
+    "a1_altitude_ft,i1_temperature_c,"
+    "i2_low_g_ax_mps2,i2_low_g_ay_mps2,i2_low_g_az_mps2,"
+    "i2_high_g_ax_mps2,i2_high_g_ay_mps2,i2_high_g_az_mps2,"
+    "i2_gyro_x_radps,i2_gyro_y_radps,i2_gyro_z_radps,"
+    "a2_altitude_ft,i2_temperature_c,"
+    "i3_low_g_ax_mps2,i3_low_g_ay_mps2,i3_low_g_az_mps2,"
+    "i3_high_g_ax_mps2,i3_high_g_ay_mps2,i3_high_g_az_mps2,"
+    "i3_gyro_x_radps,i3_gyro_y_radps,i3_gyro_z_radps,"
+    "a3_altitude_ft,i3_temperature_c,"
+    "a1_pressure_pa,a1_temperature_c,"
+    "a2_pressure_pa,a2_temperature_c,"
+    "a3_pressure_pa,a3_temperature_c\n";
 
 void failLogger() {
     logFile.close();
@@ -132,37 +147,72 @@ bool DataLoggerLogImu(uint32_t tMs, const char* sensor, ImuChannel channel,
 }
 
 bool DataLoggerLogTelemetry(const LoggedTelemetrySample& sample) {
-    constexpr const char* barometerIds[] = {"A1", "A2", "A3"};
-    constexpr const char* imuIds[] = {"I1", "I2", "I3"};
-    constexpr ImuChannel channels[] = {
-        ImuChannel::LowG, ImuChannel::HighG, ImuChannel::Gyro,
-    };
+    char row[768];
+    static_assert(settings::build::kDataLoggerBufferSize >= sizeof(row),
+                  "SD logger buffer must hold a full CSV row");
 
-    if (!logFile) {
+    const int timestampLength = snprintf(
+        row, sizeof(row), "%llu.%03u",
+        static_cast<unsigned long long>(sample.elapsedUs / 1000),
+        static_cast<unsigned>(sample.elapsedUs % 1000));
+
+    if (timestampLength < 0 ||
+        static_cast<size_t>(timestampLength) >= sizeof(row)) {
         ++diagnostics.appendFailures;
         return false;
     }
 
-    for (size_t i = 0; i < 3; ++i) {
-        const PressureReading& pressure = sample.barometers[i];
-        if (pressure.fresh &&
-            !DataLoggerLogPressure(pressure.tMs, barometerIds[i],
-                                   pressure.pressurePa, pressure.temperatureC)) {
+    size_t used = static_cast<size_t>(timestampLength);
+
+    auto appendCell = [&](bool fresh, float value) {
+        const size_t remaining = sizeof(row) - used;
+        const int length = fresh
+            ? snprintf(row + used, remaining, ",%.8g", value)
+            : snprintf(row + used, remaining, ",");
+
+        if (length < 0 || static_cast<size_t>(length) >= remaining) {
             return false;
         }
+        used += static_cast<size_t>(length);
+        return true;
+    };
 
+    auto appendVector = [&](const VectorReading& reading) {
+        return appendCell(reading.fresh, reading.x) &&
+               appendCell(reading.fresh, reading.y) &&
+               appendCell(reading.fresh, reading.z);
+    };
+
+    for (size_t i = 0; i < 3; ++i) {
         const ImuReading& imu = sample.imus[i];
-        const VectorReading* paths[] = {&imu.lowG, &imu.highG, &imu.gyro};
-        for (size_t path = 0; path < 3; ++path) {
-            const VectorReading& reading = *paths[path];
-            if (reading.fresh &&
-                !DataLoggerLogImu(reading.tMs, imuIds[i], channels[path],
-                                  reading.x, reading.y, reading.z)) {
-                return false;
-            }
+        const PressureReading& baro = sample.barometers[i];
+
+        if (!appendVector(imu.lowG) ||
+            !appendVector(imu.highG) ||
+            !appendVector(imu.gyro) ||
+            !appendCell(baro.fresh, baro.altitudeFt) ||
+            !appendCell(imu.temperatureFresh, imu.temperatureC)) {
+            ++diagnostics.appendFailures;
+            return false;
         }
     }
-    return true;
+
+    for (const PressureReading& baro : sample.barometers) {
+        if (!appendCell(baro.fresh, baro.pressurePa) ||
+            !appendCell(baro.fresh, baro.temperatureC)) {
+            ++diagnostics.appendFailures;
+            return false;
+        }
+    }
+
+    if (used + 1 >= sizeof(row)) {
+        ++diagnostics.appendFailures;
+        return false;
+    }
+
+    row[used++] = '\n';
+    row[used] = '\0';
+    return writeRow(row, static_cast<int>(used), sizeof(row));
 }
 
 bool DataLoggerService() {

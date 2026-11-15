@@ -47,7 +47,6 @@ static stmdev_ctx_t dev_ctx3; static SpiDeviceHandle sensor3_handle;
 
 void init_imu(stmdev_ctx_t *ctx, SpiDeviceHandle *handle, SPIClass *bus, uint8_t cs_pin, const char *label) {
   pinMode(cs_pin, OUTPUT);
-  
   digitalWrite(cs_pin, HIGH);
 
   handle->bus = bus;
@@ -89,7 +88,6 @@ void setupIMU() {
   pinMode(LSM_CS_1, OUTPUT); digitalWrite(LSM_CS_1, HIGH);
   pinMode(LSM_CS_2, OUTPUT); digitalWrite(LSM_CS_2, HIGH);
   pinMode(LSM_CS_3, OUTPUT); digitalWrite(LSM_CS_3, HIGH);
-  
 
   // Initialize sensors
   init_imu(&dev_ctx1, &sensor1_handle, &SPI,  LSM_CS_1, "IMU 1");
@@ -100,49 +98,44 @@ void setupIMU() {
 }
 
 // I might want to fix the order of this later!
-// Bat: 11/13/2026 - Each of the 3 IMU sensors has a numbered ID (I1, I2, I3) for logging purposes.
-void read_imu(stmdev_ctx_t *ctx, const char *label, const char *sensorId) {
+// Bat: 11/15/2026 - Raw values are read for the XYZ accelerometer counts with the gyro[3] containing the counts for the gyro, tempRaw has temperature, then conversion to units happens, values are stored and printed
+void read_imu(stmdev_ctx_t *ctx, const char *label, ImuReading& reading) {
   int16_t accel[3] = {0};
   int16_t gyro[3] = {0};
-  int16_t temp_raw = 0;
+  int16_t tempRaw = 0;
 
-  // Read registers
   const auto accelResult = lsm6dsv80x_acceleration_raw_get(ctx, accel);
   const auto gyroResult = lsm6dsv80x_angular_rate_raw_get(ctx, gyro);
-  lsm6dsv80x_temperature_raw_get(ctx, &temp_raw);
+  const auto tempResult = lsm6dsv80x_temperature_raw_get(ctx, &tempRaw);
 
-  float ax = (lsm6dsv80x_from_fs2_to_mg(accel[0]) / 1000.0f) * 9.80665f;
-  float ay = (lsm6dsv80x_from_fs2_to_mg(accel[1]) / 1000.0f) * 9.80665f;
-  float az = (lsm6dsv80x_from_fs2_to_mg(accel[2]) / 1000.0f) * 9.80665f;
+  constexpr float mgToMps2 = 9.80665f / 1000.0f;
+  constexpr float mdpsToRadps = 0.01745329252f / 1000.0f;
 
-  float gx = (lsm6dsv80x_from_fs250_to_mdps(gyro[0]) / 1000.0f) * 0.0174533f;
-  float gy = (lsm6dsv80x_from_fs250_to_mdps(gyro[1]) / 1000.0f) * 0.0174533f;
-  float gz = (lsm6dsv80x_from_fs250_to_mdps(gyro[2]) / 1000.0f) * 0.0174533f;
+  reading.lowG.x = lsm6dsv80x_from_fs2_to_mg(accel[0]) * mgToMps2;
+  reading.lowG.y = lsm6dsv80x_from_fs2_to_mg(accel[1]) * mgToMps2;
+  reading.lowG.z = lsm6dsv80x_from_fs2_to_mg(accel[2]) * mgToMps2;
+  reading.lowG.fresh = accelResult == 0;
 
-  // Bat: 11/13/2026 - Logging the IMU data, chekcing whether DataLoggerIsInitialized() and then attempting to log the data.
-  if (DataLoggerIsInitialized()) { 
-    const uint32_t tMs = millis();
-    if (accelResult == 0 && 
-      !DataLoggerLogImu(tMs, sensorId, ImuChannel::LowG, ax, ay, az)) { 
-      Serial.printf("[%s] Could not queue accelerometer row \n", label);
-    }
-    if (gyroResult == 0 &&
-      !DataLoggerLogImu(tMs, sensorId, ImuChannel::Gyro, gx, gy, gz)) {
-      Serial.printf("[%s] Could not queue gyro row\n", label);
-    }
-      
-  }
-  float temp_c = lsm6dsv80x_from_lsb_to_celsius(temp_raw);
+  reading.gyro.x = lsm6dsv80x_from_fs250_to_mdps(gyro[0]) * mdpsToRadps;
+  reading.gyro.y = lsm6dsv80x_from_fs250_to_mdps(gyro[1]) * mdpsToRadps;
+  reading.gyro.z = lsm6dsv80x_from_fs250_to_mdps(gyro[2]) * mdpsToRadps;
+  reading.gyro.fresh = gyroResult == 0;
 
-  Serial.printf("[%s] Temp: %5.1f C | Accel m/s^2: [%6.2f, %6.2f, %6.2f] | Gyro rad/s: [%6.3f, %6.3f, %6.3f]\n",
-                label, temp_c, ax, ay, az, gx, gy, gz);
+  reading.temperatureC = lsm6dsv80x_from_lsb_to_celsius(tempRaw);
+  reading.temperatureFresh = tempResult == 0;
+
+  Serial.printf(
+      "[%s] Temp: %5.1f C | Accel m/s^2: [%6.2f, %6.2f, %6.2f] "
+      "| Gyro rad/s: [%6.3f, %6.3f, %6.3f]\n",
+      label, reading.temperatureC,
+      reading.lowG.x, reading.lowG.y, reading.lowG.z,
+      reading.gyro.x, reading.gyro.y, reading.gyro.z);
 }
 
-void useIMU() {
-  read_imu(&dev_ctx1, "IMU1", "I1");
-  read_imu(&dev_ctx2, "IMU2", "I2");
-  read_imu(&dev_ctx3, "IMU3", "I3");
+void useIMU(LoggedTelemetrySample& sample) {
+  read_imu(&dev_ctx1, "IMU1", sample.imus[0]);
+  read_imu(&dev_ctx2, "IMU2", sample.imus[1]);
+  read_imu(&dev_ctx3, "IMU3", sample.imus[2]);
   Serial.println();
-
-  delay(200); // Another big massive delay
+  delay(200);
 }
