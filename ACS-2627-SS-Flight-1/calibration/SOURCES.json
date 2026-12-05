@@ -1,0 +1,168 @@
+{
+  "import_date": "2026-12-05",
+  "downloaded_at_utc": "2026-12-05T20:56:20.499353+00:00",
+  "files": [
+    {
+      "file": "lsm6dsv80x/lsm6dsv80x_reg.c",
+      "repository": "https://github.com/STMicroelectronics/lsm6dsv80x-pid",
+      "commit": "0941b26c0a37ee755e955dcea496f6a14c599fa3",
+      "upstream_path": "lsm6dsv80x_reg.c",
+      "download_url": "https://raw.githubusercontent.com/STMicroelectronics/lsm6dsv80x-pid/0941b26c0a37ee755e955dcea496f6a14c599fa3/lsm6dsv80x_reg.c",
+      "git_blob_sha1": "c1caca88c685119be343d64772cd53e843912a2e",
+      "sha256": "47eb0d5451d348c50747cbb8f060aaa3970785ac876b6c67e18ded1cc2b327cd"
+    },
+    {
+      "file": "lsm6dsv80x/lsm6dsv80x_reg.h",
+      "repository": "https://github.com/STMicroelectronics/lsm6dsv80x-pid",
+      "commit": "0941b26c0a37ee755e955dcea496f6a14c599fa3",
+      "upstream_path": "lsm6dsv80x_reg.h",
+      "download_url": "https://raw.githubusercontent.com/STMicroelectronics/lsm6dsv80x-pid/0941b26c0a37ee755e955dcea496f6a14c599fa3/lsm6dsv80x_reg.h",
+      "git_blob_sha1": "8eec0755cf49daebf9a209b54a116bbeae66c45b",
+      "sha256": "938da45ec578e465f437a7c52d6605a329908f95065d94293d7242123d765f60"
+    },
+    {
+      "file": "lsm6dsv80x/LICENSE",
+      "repository": "https://github.com/STMicroelectronics/lsm6dsv80x-pid",
+      "commit": "0941b26c0a37ee755e955dcea496f6a14c599fa3",
+      "upstream_path": "LICENSE",
+      "download_url": "https://raw.githubusercontent.com/STMicroelectronics/lsm6dsv80x-pid/0941b26c0a37ee755e955dcea496f6a14c599fa3/LICENSE",
+      "git_blob_sha1": "bc7d5adf95c099cd8aabc684296a5979d8021bd0",
+      "sha256": "b54f36a43cf9b8f6292c8f0f3b4c267ebd59859587e0152c94305bc81dda68bc"
+    },
+    {
+      "file": "lsm6dsv80x/README.md",
+      "repository": "https://github.com/STMicroelectronics/lsm6dsv80x-pid",
+      "commit": "0941b26c0a37ee755e955dcea496f6a14c599fa3",
+      "upstream_path": "README.md",
+      "download_url": "https://raw.githubusercontent.com/STMicroelectronics/lsm6dsv80x-pid/0941b26c0a37ee755e955dcea496f6a14c599fa3/README.md",
+      "git_blob_sha1": "356a046f7c4e11a99da7c49fa95f017bd09d790c",
+      "sha256": "a90cebe656546fa64910b564c3302a95bc415677a383f22383713aa899424232"
+    },
+    {
+      "file": "lsm6dsv80x/examples/README.md",
+      "repository": "https://github.com/STMicroelectronics/STMems_Standard_C_drivers",
+      "commit": "7142be8b4f824a1923afc501aa4dd083945a7157",
+      "upstream_path": "lsm6dsv80x_STdC/examples/README.md",
+      "download_url": "https://raw.githubusercontent.com/STMicroelectronics/STMems_Standard_C_drivers/7142be8b4f824a1923afc501aa4dd083945a7157/lsm6dsv80x_STdC/examples/README.md",
+      "git_blob_sha1": "b3aa3859b44dc4dce92e54e7d0f1f7ba42ac9dc6",
+      "sha256": "6a4aac8641087eabfd2b53943b5c6f5a3512d1a5ce6ab103011df50dad364ebc"
+    },
+    {
+      "file": "lsm6dsv80x/examples/lsm6dsv80x_read_data_polling.c",
+      "repository": "https://github.com/STMicroelectronics/STMems_Standard_C_drivers",
+      "commit": "7142be8b4f824a1923afc501aa4dd083945a7157",
+      "upstream_path": "lsm6dsv80x_STdC/examples/lsm6dsv80x_read_data_polling.c",
+      "download_url": "https://raw.githubusercontent.com/STMicroelectronics/STMems_Standard_C_drivers/7142be8b4f824a1923afc501aa4dd083945a7157/lsm6dsv80x_STdC/examples/lsm6dsv80x_read_data_polling.c",
+      "git_blob_sha1": "8b01302b359b82ad9442f8205ae36d9ce938d268",
+      "sha256": "9c203f01ba15cff2c8397974e5f9da7bb2cf01684ebed6befb8ea9741d0de473"
+    },
+    {
+      "file": "lsm6dsv80x/examples/LICENSE",
+      "repository": "https://github.com/STMicroelectronics/STMems_Standard_C_drivers",
+      "commit": "7142be8b4f824a1923afc501aa4dd083945a7157",
+      "upstream_path": "LICENSE",
+      "download_url": "https://raw.githubusercontent.com/STMicroelectronics/STMems_Standard_C_drivers/7142be8b4f824a1923afc501aa4dd083945a7157/LICENSE",
+      "git_blob_sha1": "bc7d5adf95c099cd8aabc684296a5979d8021bd0",
+      "sha256": "b54f36a43cf9b8f6292c8f0f3b4c267ebd59859587e0152c94305bc81dda68bc"
+    },
+    {
+      "file": "bmp581/bmp5.c",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "bmp5.c",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/bmp5.c",
+      "git_blob_sha1": "67dbbb4806f56651e4e2ed3136fdc7d0d056e13d",
+      "sha256": "c9f8e0fc510c27ac2d3ea8ac5dc1b51cc2a97eab20580a314376443df64e323a"
+    },
+    {
+      "file": "bmp581/bmp5.h",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "bmp5.h",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/bmp5.h",
+      "git_blob_sha1": "9abf6526d20fb85f805988293c9635be8d4489d1",
+      "sha256": "26e09820b15162c42e80ae73f73978d9c088be669ef20755274411f0bb5be457"
+    },
+    {
+      "file": "bmp581/bmp5_defs.h",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "bmp5_defs.h",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/bmp5_defs.h",
+      "git_blob_sha1": "a43fd7caabb6c0b0a024ae043ee1ab7b130b3549",
+      "sha256": "571ec560d0f9494997c8c3c72e2310144b829e17af6c7e507360ddd8ab46b070"
+    },
+    {
+      "file": "bmp581/bmp5_selftest.c",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "bmp5_selftest.c",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/bmp5_selftest.c",
+      "git_blob_sha1": "8d7f5cb8a5fb9bc90dc17abfe9d008a0d4b3d846",
+      "sha256": "21e2db7edd0e7dbf4959ac87c8e072885fc666a863e5f249d2ba78f1c915e669"
+    },
+    {
+      "file": "bmp581/bmp5_selftest.h",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "bmp5_selftest.h",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/bmp5_selftest.h",
+      "git_blob_sha1": "17a01afefc4b36a0bfa7b94c88e0d88c4bd9aa32",
+      "sha256": "f709d88aff55ef40dd243efcd88facc8db3f9506e52aac843cdfdf20c3573c97"
+    },
+    {
+      "file": "bmp581/LICENSE",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "LICENSE",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/LICENSE",
+      "git_blob_sha1": "f3b22cb3200b71fdd9cd166cba04330b18ef3a14",
+      "sha256": "1fbf53626f1d72a7dd7c05ca0b094008848a53304175f7d7b2f021e6e5cd4070"
+    },
+    {
+      "file": "bmp581/README.md",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "README.md",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/README.md",
+      "git_blob_sha1": "f4f95d1fdae541c3ca948d84eb1c1d5bc44a63f1",
+      "sha256": "4153108d2848c3631706873acb0ff2796aba98094976dc3c9bc4b606d3fdae63"
+    },
+    {
+      "file": "bmp581/examples/self_test_feature/self_test_feature.c",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "examples/self_test_feature/self_test_feature.c",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/examples/self_test_feature/self_test_feature.c",
+      "git_blob_sha1": "3800b6c9f438fa1ddbca87cd142dda51d1e44d88",
+      "sha256": "bb8caa06061daf87774ef30079dae435ba44599ccc93c631dc0eb467c8663d24"
+    },
+    {
+      "file": "bmp581/examples/read_sensor_data_normal_mode/read_sensor_data_normal_mode.c",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "examples/read_sensor_data_normal_mode/read_sensor_data_normal_mode.c",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/examples/read_sensor_data_normal_mode/read_sensor_data_normal_mode.c",
+      "git_blob_sha1": "c85cdf1c7adbbd3a787a3e70ef736a1b733a0739",
+      "sha256": "e0487fcfd0033355e0283506adccb1fa8964059d0e8e2068e24c10504d400bc2"
+    },
+    {
+      "file": "bmp581/examples/common/common.c",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "examples/common/common.c",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/examples/common/common.c",
+      "git_blob_sha1": "8893132e70d71542c9147d0411038a0531844fbb",
+      "sha256": "4e818c6f5c1eea5bde46c9f8501f3b5182bdf15454aef73b9a104709e487bbce"
+    },
+    {
+      "file": "bmp581/examples/common/common.h",
+      "repository": "https://github.com/boschsensortec/BMP5_SensorAPI",
+      "commit": "3bd7c260419e4d08d7fa28343f27e0e6dd276411",
+      "upstream_path": "examples/common/common.h",
+      "download_url": "https://raw.githubusercontent.com/boschsensortec/BMP5_SensorAPI/3bd7c260419e4d08d7fa28343f27e0e6dd276411/examples/common/common.h",
+      "git_blob_sha1": "6b7a35db121e0d0b59833342e8a2308091d397c3",
+      "sha256": "b81229aa17875ac2e05226222485eff9c0f5908fed7e2045c9eca3fd8551ab7d"
+    }
+  ]
+}

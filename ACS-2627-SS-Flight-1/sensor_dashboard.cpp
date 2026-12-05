@@ -19,39 +19,21 @@ struct ImuSample
     float gx, gy, gz;
 };
 
-std::string drawBoard(const ImuSample &sample)
+// Each plane occupies 41 terminal columns and 19 rows. Both circles share the
+// full 3D acceleration magnitude so their arrow lengths show projection strength.
+std::array<std::string, 19> drawPlane(float horizontal, float vertical,
+                                     float magnitude, char horizontalAxis,
+                                     char verticalAxis)
 {
-    constexpr float radiansToDegrees = 57.2957795f;
-    constexpr float minimumProjection = 0.30f; // m/s^2, about 1.8° near level
     constexpr int xRadius = 16;
     constexpr int yRadius = 8;
-
-    const float x = sample.ax;
-    const float y = sample.ay;
-    const float z = sample.az;
-
-    const float projection = std::hypot(x, y);
-    const float magnitude = std::hypot(projection, z);
-    const bool hasDirection = projection >= minimumProjection;
-
-    // Direction in the board plane, measured counterclockwise from +X.
-    const float directionRadians = std::atan2(y, x);
-    float directionDegrees = directionRadians * radiansToDegrees;
-    if (directionDegrees < 0.0f)
-    {
-        directionDegrees += 360.0f;
-    }
-
-    // Tilt is 0° with +Z up, 90° on edge, and 180° upside down.
-    const float tiltDegrees = std::atan2(projection, z) * radiansToDegrees;
-    const float rollDegrees = std::atan2(y, z) * radiansToDegrees;
-    const float pitchDegrees =
-        std::atan2(-x, std::hypot(y, z)) * radiansToDegrees;
-
-    // A terminal cell is typically taller than it is wide.
-    // Twice as many columns as rows makes the board look round.
     constexpr int width = 2 * xRadius + 1;
     constexpr int height = 2 * yRadius + 1;
+    constexpr float minimumProjection = 0.30f;
+    const float projection = std::hypot(horizontal, vertical);
+    const float directionRadians = std::atan2(vertical, horizontal);
+    const bool hasDirection = std::isfinite(projection) && std::isfinite(magnitude) &&
+                              projection >= minimumProjection && magnitude >= minimumProjection;
     std::array<std::array<const char *, width>, height> board{};
 
     for (int row = 0; row < height; ++row)
@@ -61,77 +43,86 @@ std::string drawBoard(const ImuSample &sample)
             const float nx = static_cast<float>(col - xRadius) / xRadius;
             const float ny = static_cast<float>(yRadius - row) / yRadius;
             const float distance = std::hypot(nx, ny);
-
             const char *cell = " ";
             if (std::abs(distance - 1.0f) < 0.075f)
-            {
                 cell = "·";
-            }
             else if (distance < 0.92f && row == yRadius)
-            {
                 cell = "─";
-            }
             else if (distance < 0.92f && col == xRadius)
-            {
                 cell = "│";
-            }
             board[row][col] = cell;
         }
     }
 
     board[yRadius][xRadius] = "●";
-
     if (hasDirection)
     {
         constexpr const char *arrows[] = {
             "→", "↗", "↑", "↖", "←", "↙", "↓", "↘"};
         constexpr float sectorAngle = 0.7853981634f;
-        const int sector =
-            static_cast<int>(std::lround(directionRadians / sectorAngle));
-
-        // Scale the shaft by how much acceleration projects onto X/Y.
-        const float length = std::clamp(
-            0.80f * projection / magnitude, 0.18f, 0.80f);
+        const int sector = static_cast<int>(std::lround(directionRadians / sectorAngle));
+        const float length = std::clamp(0.80f * projection / magnitude, 0.18f, 0.80f);
         const float dx = std::cos(directionRadians) * length * xRadius;
         const float dy = std::sin(directionRadians) * length * yRadius;
-
-        // Sample along the shaft so the arrow can point between the
-        // eight directions available as individual arrow characters.
         constexpr int steps = 32;
         for (int step = 1; step < steps; ++step)
         {
             const float fraction = static_cast<float>(step) / steps;
             const int col = xRadius + static_cast<int>(std::lround(dx * fraction));
             const int row = yRadius - static_cast<int>(std::lround(dy * fraction));
-
             if (row != yRadius || col != xRadius)
-            {
                 board[row][col] = "•";
-            }
         }
-
         const int tipCol = xRadius + static_cast<int>(std::lround(dx));
         const int tipRow = yRadius - static_cast<int>(std::lround(dy));
         board[tipRow][tipCol] = arrows[(sector + 8) % 8];
     }
 
-    std::ostringstream out;
-    out << std::string(xRadius + 3, ' ') << "+Y\x1b[K\n";
+    std::array<std::string, 19> lines;
+    lines[0] = std::string(xRadius + 3, ' ') + "+" + verticalAxis + std::string(20, ' ');
     for (int row = 0; row < height; ++row)
     {
-        out << (row == yRadius ? "-X  " : "    ");
-        for (const char *cell : board[row])
-        {
-            out << cell;
-        }
+        std::ostringstream line;
         if (row == yRadius)
-        {
-            out << "  +X";
-        }
-        out << "\x1b[K\n";
+            line << "-" << horizontalAxis << "  ";
+        else
+            line << "    ";
+        for (const char *cell : board[row])
+            line << cell;
+        if (row == yRadius)
+            line << "  +" << horizontalAxis;
+        else
+            line << "    ";
+        lines[row + 1] = line.str();
     }
-    out << std::string(xRadius + 3, ' ') << "-Y\x1b[K\n\n";
+    lines[18] = std::string(xRadius + 3, ' ') + "-" + verticalAxis + std::string(20, ' ');
+    return lines;
+}
 
+std::string drawBoard(const ImuSample &sample)
+{
+    constexpr float radiansToDegrees = 57.2957795f;
+    const float x = sample.ax;
+    const float y = sample.ay;
+    const float z = sample.az;
+    const float projection = std::hypot(x, y);
+    const float magnitude = std::hypot(projection, z);
+    const bool hasDirection = projection >= 0.30f;
+    const float directionRadians = std::atan2(y, x);
+    float directionDegrees = directionRadians * radiansToDegrees;
+    if (directionDegrees < 0.0f)
+        directionDegrees += 360.0f;
+    const float tiltDegrees = std::atan2(projection, z) * radiansToDegrees;
+    const float rollDegrees = std::atan2(y, z) * radiansToDegrees;
+    const float pitchDegrees = std::atan2(-x, std::hypot(y, z)) * radiansToDegrees;
+
+    const auto xy = drawPlane(x, y, magnitude, 'X', 'Y');
+    const auto yz = drawPlane(y, z, magnitude, 'Y', 'Z');
+    std::ostringstream out;
+    out << "X-Y plane" << std::string(36, ' ') << "Y-Z plane\x1b[K\n";
+    for (std::size_t row = 0; row < xy.size(); ++row)
+        out << xy[row] << "    " << yz[row] << "\x1b[K\n";
+    out << "\x1b[K\n";
     out << std::fixed << std::setprecision(1);
     if (magnitude < 0.30f)
     {

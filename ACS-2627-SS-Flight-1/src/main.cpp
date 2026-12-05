@@ -7,6 +7,7 @@
 #include "buzzer.h"
 #include "led.h"
 #include "lsm6dsv80.h"
+#include "../calibration/calibration.h"
 
 // Data Logging
 #include "../include/data_logger.h"
@@ -51,8 +52,9 @@ void setup()
     setupIMU();
     setupAltimeter();
 
-    pinMode(BUZZER_PIN, OUTPUT);
-    rtttl::begin(BUZZER_PIN, tungSahur);
+    Serial.println("Starting buzzer");
+    setupBuzzer();
+    Serial.println("Buzzer ready. Send b to replay, t for a 1-second test tone.");
 }
 
 void loop()
@@ -66,6 +68,15 @@ void loop()
     const uint32_t nowUs = micros();
     elapsedUs += static_cast<uint32_t>(nowUs - previousUs);
     previousUs = nowUs;
+
+    if (CalibrationIsActive()) {
+        CalibrationService();
+        if (loggerReady && !DataLoggerService()) {
+            loggerReady = false;
+            statusPrinted = false;
+        }
+        return;
+    }
 
     LoggedTelemetrySample sample{};
     sample.elapsedUs = elapsedUs;
@@ -90,11 +101,33 @@ void loop()
         {
             Serial.println("SD logger unavailable");
         }
+        Serial.println("Send c for manual calibration mode; x returns to baseline.");
         statusPrinted = true;
     }
 
     // Bat: 11/13/2026 - Send 'q' to close the log before unplugging the board.
-    if (Serial.available() > 0 && Serial.read() == 'q')
+    const int command = Serial.available() > 0 ? Serial.read() : -1;
+    if (command == 'c') {
+        if (DataLoggerIsInitialized() && !DataLoggerForceSync()) {
+            loggerReady = DataLoggerIsInitialized();
+            statusPrinted = false;
+            Serial.println("SD sync failed; calibration entry cancelled.");
+        } else {
+            rtttl::stop();
+            noTone(BUZZER_PIN);
+            CalibrationBegin();
+        }
+    }
+    if (command == 'b') {
+        rtttl::stop();
+        setupBuzzer();
+    }
+    if (command == 't') {
+        rtttl::stop();
+        tone(BUZZER_PIN, 1000, 1000);
+        Serial.println("Testing buzzer pin 23 at 1000 Hz for 1 second.");
+    }
+    if (command == 'q')
     {
         Serial.println("Received q");
 
