@@ -218,8 +218,13 @@ void render(int selectedImu, const std::optional<ImuSample> &imu,
 {
     std::ostringstream screen;
     screen << "\x1b[H"
-           << "Teensy live sensors | IMU " << selectedImu << "\x1b[K\n"
-           << "1-3: select IMU   q: close SD log   Esc: exit\x1b[K\n\n";
+           << "\x1b[48;2;12;35;64m\x1b[38;2;218;183;65m"
+           << " NOTRE DAME ROCKETRY TEAM (NDRT) "
+           << "\x1b[0m\x1b[K\n"
+           << " ΑΚΣ | Apogee Controls System | SENSOR DASHBOARD | IMU "
+           << selectedImu << "\x1b[K\n"
+           << " [1-3] Select IMU    [q] Close SD log    [Esc] Return to menu\x1b[K\n"
+           << "--------------------------------------------------------------------------------------\x1b[K\n";
 
     if (imu)
     {

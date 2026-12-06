@@ -69,3 +69,6 @@ bool DataLoggerLogImu(uint32_t tMs, const char* sensor, ImuChannel channel,
 
 // Sync and close at the end of a bench run, before removing power.
 bool DataLoggerClose();
+// Small calibration configuration files on the logger's existing SD card.
+bool DataLoggerReadTextFile(const char* path, char* contents, size_t capacity);
+bool DataLoggerWriteTextFile(const char* path, const char* contents);

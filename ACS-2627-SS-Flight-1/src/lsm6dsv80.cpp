@@ -1,6 +1,7 @@
 // This is code for the LSM6DSV80X IMU on the Teensy 4.1
 #include "lsm6dsv80.h"
 #include "data_logger.h"
+#include "../calibration/calibration_apply.h"
 
 static SPISettings spiSettings(4000000, MSBFIRST, SPI_MODE3);
 
@@ -124,6 +125,9 @@ void read_imu(stmdev_ctx_t *ctx, const char *label, ImuReading& reading) {
   reading.temperatureC = lsm6dsv80x_from_lsb_to_celsius(tempRaw);
   reading.temperatureFresh = tempResult == 0;
 
+  const unsigned index=ctx==&dev_ctx1?0:ctx==&dev_ctx2?1:2;
+  CalibrationApplyImu(index,reading);
+
   Serial.printf(
       "[%s] Temp: %5.1f C | Accel m/s^2: [%6.2f, %6.2f, %6.2f] "
       "| Gyro rad/s: [%6.3f, %6.3f, %6.3f]\n",
@@ -138,4 +142,79 @@ void useIMU(LoggedTelemetrySample& sample) {
   read_imu(&dev_ctx3, "IMU3", sample.imus[2]);
   Serial.println();
   delay(2);
+}
+namespace {
+stmdev_ctx_t* imuContext(unsigned index) {
+  static stmdev_ctx_t* contexts[] = {&dev_ctx1, &dev_ctx2, &dev_ctx3};
+  return index < 3 ? contexts[index] : nullptr;
+}
+}
+
+bool PrintImuSettings(unsigned index) {
+  auto* ctx = imuContext(index);
+  if (!ctx) return false;
+  uint8_t id=0, bdu=0, offset=0, hgOutput=0;
+  lsm6dsv80x_data_rate_t xlRate{}, gyRate{};
+  lsm6dsv80x_xl_full_scale_t xlScale{};
+  lsm6dsv80x_gy_full_scale_t gyScale{};
+  lsm6dsv80x_xl_mode_t xlMode{};
+  lsm6dsv80x_gy_mode_t gyMode{};
+  lsm6dsv80x_hg_xl_data_rate_t hgRate{};
+  lsm6dsv80x_self_test_t xlTest{}, gyTest{};
+  int32_t result = lsm6dsv80x_device_id_get(ctx, &id);
+  result |= lsm6dsv80x_block_data_update_get(ctx, &bdu);
+  result |= lsm6dsv80x_xl_data_rate_get(ctx, &xlRate);
+  result |= lsm6dsv80x_gy_data_rate_get(ctx, &gyRate);
+  result |= lsm6dsv80x_xl_full_scale_get(ctx, &xlScale);
+  result |= lsm6dsv80x_gy_full_scale_get(ctx, &gyScale);
+  result |= lsm6dsv80x_xl_mode_get(ctx, &xlMode);
+  result |= lsm6dsv80x_gy_mode_get(ctx, &gyMode);
+  result |= lsm6dsv80x_hg_xl_data_rate_get(ctx, &hgRate, &hgOutput);
+  result |= lsm6dsv80x_xl_self_test_get(ctx, &xlTest);
+  result |= lsm6dsv80x_gy_self_test_get(ctx, &gyTest);
+  result |= lsm6dsv80x_xl_offset_on_out_get(ctx, &offset);
+  const bool ok = result == 0 && id == LSM6DSV80X_ID && bdu == 1 &&
+      xlRate == LSM6DSV80X_ODR_AT_120Hz && gyRate == LSM6DSV80X_ODR_AT_120Hz &&
+      xlScale == LSM6DSV80X_2g && gyScale == LSM6DSV80X_250dps &&
+      xlMode == LSM6DSV80X_XL_HIGH_PERFORMANCE_MD &&
+      gyMode == LSM6DSV80X_GY_HIGH_PERFORMANCE_MD &&
+      xlTest == LSM6DSV80X_ST_DISABLE && gyTest == LSM6DSV80X_ST_DISABLE &&
+      offset == 0 && hgRate == LSM6DSV80X_HG_XL_ODR_OFF;
+  Serial.printf("\nIMU%u settings: %s | ID 0x%02X (expected 0x%02X)\n",
+                index+1, ok ? "PASS" : "FAIL", id, LSM6DSV80X_ID);
+  Serial.printf("  BDU=%u (1), offset correction=%u (0)\n", bdu, offset);
+  Serial.printf("  Accel: ODR code %u (%u), range code %u (%u), mode %u (%u)\n",
+      unsigned(xlRate), unsigned(LSM6DSV80X_ODR_AT_120Hz), unsigned(xlScale),
+      unsigned(LSM6DSV80X_2g), unsigned(xlMode), unsigned(LSM6DSV80X_XL_HIGH_PERFORMANCE_MD));
+  Serial.printf("  Gyro : ODR code %u (%u), range code %u (%u), mode %u (%u)\n",
+      unsigned(gyRate), unsigned(LSM6DSV80X_ODR_AT_120Hz), unsigned(gyScale),
+      unsigned(LSM6DSV80X_250dps), unsigned(gyMode), unsigned(LSM6DSV80X_GY_HIGH_PERFORMANCE_MD));
+  Serial.printf("  Self-test codes accel=%u gyro=%u (both 0)\n", unsigned(xlTest), unsigned(gyTest));
+  Serial.printf("  High-g ODR code=%u (0=OFF), register output=%u\n", unsigned(hgRate), hgOutput);
+  return ok;
+}
+
+bool ReadFreshImu(unsigned index, ImuReading& reading) {
+  reading = ImuReading{};
+  auto* ctx = imuContext(index);
+  lsm6dsv80x_data_ready_t ready{};
+  if (!ctx || lsm6dsv80x_flag_data_ready_get(ctx, &ready) != 0) return false;
+  int16_t raw[3]{};
+  if (ready.drdy_xl && lsm6dsv80x_acceleration_raw_get(ctx, raw) == 0) {
+    reading.lowG = {millis(), lsm6dsv80x_from_fs2_to_mg(raw[0])*0.00980665f,
+        lsm6dsv80x_from_fs2_to_mg(raw[1])*0.00980665f,
+        lsm6dsv80x_from_fs2_to_mg(raw[2])*0.00980665f, true};
+  }
+  if (ready.drdy_gy && lsm6dsv80x_angular_rate_raw_get(ctx, raw) == 0) {
+    constexpr float k = 0.00001745329252f;
+    reading.gyro = {millis(), lsm6dsv80x_from_fs250_to_mdps(raw[0])*k,
+        lsm6dsv80x_from_fs250_to_mdps(raw[1])*k,
+        lsm6dsv80x_from_fs250_to_mdps(raw[2])*k, true};
+  }
+  int16_t temperatureRaw=0;
+  if (ready.drdy_temp && lsm6dsv80x_temperature_raw_get(ctx, &temperatureRaw) == 0) {
+    reading.temperatureC=lsm6dsv80x_from_lsb_to_celsius(temperatureRaw);
+    reading.temperatureFresh=true;
+  }
+  return reading.lowG.fresh || reading.gyro.fresh || reading.temperatureFresh;
 }

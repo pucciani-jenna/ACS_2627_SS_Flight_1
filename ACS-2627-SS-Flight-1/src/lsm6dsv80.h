@@ -25,4 +25,8 @@ void read_imu(stmdev_ctx_t *ctx, const char *label, ImuReading& reading);
 void setupIMU();
 void useIMU(LoggedTelemetrySample& sample);
 
+// Bench checks use the same initialized devices, without normal telemetry prints.
+bool PrintImuSettings(unsigned index);
+bool ReadFreshImu(unsigned index, ImuReading& reading);
+
 #endif // LSM6DSV80_H

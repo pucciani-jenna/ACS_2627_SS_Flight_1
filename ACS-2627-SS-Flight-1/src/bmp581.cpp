@@ -1,5 +1,6 @@
 #include "bmp581.h"
 #include "data_logger.h"
+#include "../calibration/calibration_data.h"
 const float SEA_LEVEL_PRESSURE_PA = 101325.0f;
 
 SPISettings bmpSpiSettings(1000000, MSBFIRST, SPI_MODE0);
@@ -125,6 +126,10 @@ void read_bmp(
     return;
   }
 
+  const unsigned index=dev==&dev_ctx1?0:dev==&dev_ctx2?1:2;
+  const auto& calibration=CalibrationGetData().barometers[index];
+  // Offset convention: measured pressure minus trusted reference pressure.
+  if(calibration.absoluteOffsetMeasured)data.pressure-=calibration.pressureOffsetPa;
   const float altM = calculateAltitudeMeters(data.pressure);
   const float altFt = altM * 3.28084f;
 

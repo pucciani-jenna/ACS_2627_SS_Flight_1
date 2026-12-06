@@ -8,6 +8,8 @@
 #include "led.h"
 #include "lsm6dsv80.h"
 #include "../calibration/calibration.h"
+#include "../calibration/calibration_config.h"
+#include "../calibration/calibration_storage.h"
 
 // Data Logging
 #include "../include/data_logger.h"
@@ -47,6 +49,10 @@ void setup()
     SPI1.begin();
 
     loggerReady = DataLoggerBegin(); // DATA LOGGER
+    calibration_config::Load();
+    Serial.println(CalibrationLoad() ? "Sensor calibration restored from SD." :
+                   "No valid saved sensor calibration. Using uncalibrated defaults.");
+    CalibrationPrintStatus();
 
     setupLEDs();
     setupIMU();
@@ -101,6 +107,7 @@ void loop()
         {
             Serial.println("SD logger unavailable");
         }
+        CalibrationPrintStatus();
         Serial.println("Send c for manual calibration mode; x returns to baseline.");
         statusPrinted = true;
     }
